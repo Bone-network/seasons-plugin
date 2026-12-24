@@ -1,3 +1,5 @@
 # Default Season Configuration
 
 current-season: SPRING
+# When the current season started (epoch millis). Written by the plugin so a restart continues
+# the season instead of starting it over; delete it to restart the current season now.

@@ -164,3 +164,20 @@ temperature-effects:
 
 current-season: SPRING
 ```
+
+## Developer API (Bone Network fork)
+
+Add `depend: [Seasons]` to your plugin.yml, then:
+
+```java
+Season season = SeasonsAPI.getCurrentSeason();   // SPRING, SUMMER, AUTUMN, WINTER (global)
+Season next   = SeasonsAPI.getNextSeason();
+Duration left = SeasonsAPI.getTimeLeft();        // until the next change
+SeasonsAPI.setSeason(Season.WINTER);             // switch now
+
+@EventHandler
+public void onSeasonChange(SeasonChangeEvent event) { ... }  // previous, current
+```
+
+The season start time is saved in `seasons.yml` (`season-started-at`), so restarts continue the
+current season instead of starting it over.

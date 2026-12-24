@@ -3,11 +3,15 @@ package tr.alperendemir.seasons.season;
 import org.bukkit.Bukkit;
 import org.bukkit.event.HandlerList;
 import tr.alperendemir.seasons.Seasons;
+import tr.alperendemir.seasons.api.SeasonChangeEvent;
 import tr.alperendemir.seasons.config.ConfigManager;
 import tr.alperendemir.seasons.effects.AutumnEffects;
 import tr.alperendemir.seasons.effects.SpringEffects;
 import tr.alperendemir.seasons.effects.SummerEffects;
 import tr.alperendemir.seasons.effects.WinterEffects;
+
+import java.time.Duration;
+import java.util.Locale;
 
 public class SeasonManager {
 
@@ -51,31 +55,54 @@ public class SeasonManager {
         String seasonName = configManager.getCurrentSeasonName();
         plugin.getLogger().info("Current season loaded from config: " + seasonName); // Debug log
 
-        if (seasonName != null) {
-            currentSeason = Season.valueOf(seasonName.toUpperCase());
-        } else {
-            currentSeason = Season.SPRING; // Default to SPRING if no season is configured
-            plugin.getLogger().warning("No season configured in seasons.yml. Defaulting to SPRING.");
-        }
+        currentSeason = parseSeason(seasonName);
 
-        // Initialize season start time based on the configured duration
-        seasonStartRealTime = System.currentTimeMillis();
+        // The start time is saved in seasons.yml, so a restart continues the season instead of
+        // starting it over. Older files have none: the season starts now.
+        long saved = plugin.getConfigManager().getSeasonsConfig().getLong("season-started-at", 0L);
+        if (saved > 0 && saved <= System.currentTimeMillis()) {
+            seasonStartRealTime = saved;
+        } else {
+            seasonStartRealTime = System.currentTimeMillis();
+            saveCurrentSeasonData();
+        }
     }
 
+    /** The season in seasons.yml; SPRING (with a warning) if it is missing or misspelled. */
+    private Season parseSeason(String name) {
+        if (name != null) {
+            try {
+                return Season.valueOf(name.trim().toUpperCase(Locale.ROOT));
+            } catch (IllegalArgumentException ignored) {
+                // falls through to the warning
+            }
+        }
+        plugin.getLogger().warning("current-season '" + name + "' in seasons.yml is not SPRING, SUMMER, AUTUMN or WINTER. Defaulting to SPRING.");
+        return Season.SPRING;
+    }
+
+    /** Switches to {@code newSeason} now (commands, other plugins); it lasts a full season from now. */
     public void setSeason(Season newSeason) {
+        changeTo(newSeason, System.currentTimeMillis());
+    }
+
+    private void changeTo(Season newSeason, long startedAt) {
         if (currentSeason == newSeason) {
             return; // Season is already the same
         }
+        Season previous = currentSeason;
 
         // Clean up previous season's effects
         unregisterSeasonEffects(currentSeason);
 
         currentSeason = newSeason;
-        seasonStartRealTime = System.currentTimeMillis(); // Update to the current time
+        seasonStartRealTime = startedAt;
         saveCurrentSeasonData();
 
         // Activate effects for the new season
         activateCurrentSeasonEffects();
+
+        Bukkit.getPluginManager().callEvent(new SeasonChangeEvent(previous, newSeason));
     }
 
     private void unregisterSeasonEffects(Season season) {
@@ -132,6 +159,26 @@ public class SeasonManager {
         return currentSeason;
     }
 
+    /** The season after the current one. */
+    public Season getNextSeason() {
+        return Season.values()[(currentSeason.ordinal() + 1) % Season.values().length];
+    }
+
+    /** Epoch millis when the current season started. */
+    public long getSeasonStartedAt() {
+        return seasonStartRealTime;
+    }
+
+    /** Epoch millis when the current season ends (season-duration after it started). */
+    public long getSeasonEndsAt() {
+        return seasonStartRealTime + Math.max(1, seasonDuration) * 60_000L;
+    }
+
+    /** Time until the next season change; zero if it is due. */
+    public Duration getTimeLeft() {
+        return Duration.ofMillis(Math.max(0, getSeasonEndsAt() - System.currentTimeMillis()));
+    }
+
     private void startSeasonTimer() {
         Bukkit.getScheduler().runTaskTimer(plugin, () -> {
             if (isSeasonChangeDue()) {
@@ -147,15 +194,30 @@ public class SeasonManager {
         return elapsedTime >= seasonDuration;
     }
 
+    /**
+     * The timer's change. Seasons stay on their schedule: the new season starts when the old one
+     * was due to end, not when the check ran. After long downtime it skips the seasons that
+     * passed, so the server lands on the season it would be in had it kept running.
+     */
     private void changeSeason() {
-        // Cycle through the seasons
-        int nextSeasonOrdinal = (currentSeason.ordinal() + 1) % Season.values().length;
-        setSeason(Season.values()[nextSeasonOrdinal]);
+        long length = Math.max(1, seasonDuration) * 60_000L;
+        long passed = Math.max(1, (System.currentTimeMillis() - seasonStartRealTime) / length);
+        int nextSeasonOrdinal = (int) ((currentSeason.ordinal() + passed) % Season.values().length);
+        Season next = Season.values()[nextSeasonOrdinal];
+        long startedAt = seasonStartRealTime + passed * length;
+        if (next == currentSeason) {
+            // A whole number of years passed: same season, but its clock moves on.
+            seasonStartRealTime = startedAt;
+            saveCurrentSeasonData();
+        } else {
+            changeTo(next, startedAt);
+        }
     }
 
     private void saveCurrentSeasonData() {
         // Save to seasons.yml
         plugin.getConfigManager().getSeasonsConfig().set("current-season", currentSeason.name());
+        plugin.getConfigManager().getSeasonsConfig().set("season-started-at", seasonStartRealTime);
         plugin.getConfigManager().saveSeasonsConfig();
     }
 
