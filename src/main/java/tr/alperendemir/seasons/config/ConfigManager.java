@@ -63,7 +63,7 @@ public class ConfigManager {
     }
 
     public int getSeasonDuration() {
-        return config.getInt("season-duration", 15); // Default to 1 minute
+        return config.getInt("season-duration", 180); // minutes (3 hours)
     }
 
     public String getCurrentSeasonName() {

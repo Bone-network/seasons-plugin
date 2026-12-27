@@ -117,7 +117,7 @@ temperature-update-interval: 2
 
 # Season Settings
 # Configure the duration of each season in minutes.
-season-duration: 15
+season-duration: 180
 
 # Settings for specific seasons and their effects
 season-settings:
