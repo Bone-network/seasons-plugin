@@ -15,7 +15,7 @@ class TemperatureModelTest {
     private static final double PLAINS = 0.8, DESERT = 2.0, SNOWY = 0.0;
 
     private static double air(double climate, double season, long time, int sky, Precipitation p, boolean water) {
-        return M.air(new Conditions(climate, season, time, sky, p, false, water, 0, false, false, 0, 64));
+        return M.air(new Conditions(climate, season, time, sky, p, false, water, 0, false, false, 0, 64, Double.NaN, 0));
     }
 
     @Test
@@ -66,5 +66,27 @@ class TemperatureModelTest {
         assertEquals(43, M.approach(44, 24), 1e-9);
         assertEquals(24, M.approach(24.5, 24), 1e-9);
         assertEquals(30, M.approach(Double.NaN, 30), 1e-9, "a new player starts at the air temperature");
+    }
+
+    @Test
+    void campfireKeepsYouAliveOnAWinterNight() {
+        double close = TemperatureModel.campfire(15, 4, 1);
+        assertEquals(12, close, 1e-9);
+        assertEquals(0, TemperatureModel.campfire(15, 4, 4.5), 1e-9, "out of range");
+        double t = M.air(new Conditions(SNOWY, WINTER, MIDNIGHT, 15, Precipitation.SNOW, false, false,
+                0, false, false, 15, 64, Double.NaN, close));
+        assertTrue(t > -20, "no freezing damage next to a campfire: " + t);
+    }
+
+    @Test
+    void netherAndEndHaveFixedTemperatures() {
+        double nether = M.air(new Conditions(2.0, WINTER, MIDNIGHT, 0, Precipitation.NONE, false, false,
+                0, false, false, 0, 120, 38, 0));
+        assertEquals(38, nether, 1e-9, "no season, night or height in the Nether");
+        double lava = M.air(new Conditions(2.0, SUMMER, NOON, 0, Precipitation.NONE, false, false,
+                0, false, false, 15, 40, 38, 0));
+        assertTrue(lava > 40, "lava light pushes it over 40: " + lava);
+        assertEquals(15, M.air(new Conditions(0.5, SUMMER, NOON, 15, Precipitation.RAIN, true, false,
+                0, false, false, 0, 64, 15, 0)), 1e-9);
     }
 }

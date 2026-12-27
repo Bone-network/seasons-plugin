@@ -51,7 +51,8 @@
 ![winter](https://imgur.com/4vpOXyN.png)
 
 -   Skeletons that spawn naturally during Winter will be replaced with Strays.
--   Crops and plants will not grow if they are exposed to the sky (no solid block above them).
+-   Crops exposed to the sky grow at half speed (`season-settings.winter.outdoor-crop-growth`).
+-   A lit campfire nearby keeps you warm (up to +15°C right next to it).
 
 -   Has a 20% chance to display an aurora borealis effect in the sky each night.
 -   The effect consists of FIREWORK_SPARK particles spawning high in the sky around players.
@@ -85,7 +86,9 @@ mapped to °C, plus the season, a smooth day/night curve, sun only in direct sun
 snow only when it actually falls on you. Indoors and in caves the temperature is pulled toward a
 mild value. Your body temperature moves toward that a little each update instead of jumping.
 Slowness and hunger start at `heat-effect-threshold` (40) and `cold-effect-threshold` (-10);
-burning starts 10 degrees past the heat threshold, freezing damage 10 past the cold one.
+burning starts 10 degrees past the heat threshold, freezing damage 10 past the cold one (at most
+one heart per update). Seasons only happen in the overworld: the Nether (38°C) and the End (15°C)
+have fixed temperatures and no season effects.
 
 ![config](https://imgur.com/WuW0y71.png)
 ## config.yml
@@ -179,6 +182,7 @@ current-season: SPRING
 | `/season` | everyone | Current season, time left and the next season |
 | `/season help` | everyone | List the commands |
 | `/season set <season>` | `bonenetwork.seasons.admin` (op) | Change the season now |
+| `/season reload` | `bonenetwork.seasons.admin` (op) | Reload config.yml (season length, temperature, messages) |
 
 Text is under `messages` in config.yml.
 

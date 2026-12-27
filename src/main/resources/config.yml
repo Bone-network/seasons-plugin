@@ -4,9 +4,8 @@
 # List world names here to disable this plugin in those worlds. Players in these
 # worlds will not have their temperature tracked, and no seasonal effects will
 # happen there. Names are matched exactly; worlds that do not exist are ignored.
-disabled-worlds:
-  - the_nether
-  - world_nether
+# The Nether and the End have no seasons anyway; they get the fixed temperature.nether / temperature.end.
+disabled-worlds: []
 
 # Display Temperature Action Bar
 # Set to 'true' to show the temperature action bar, 'false' to hide it entirely.
@@ -61,6 +60,16 @@ temperature:
   indoor-temperature: 16
   indoor-blend: 0.6
   water: -8
+  # The Nether and the End have no seasons, weather or day/night: just these fixed temperatures
+  # (armor, water, nearby light and campfires still count; lava light can push the Nether past 40).
+  nether: 38
+  end: 15
+  # A lit campfire warms you by up to warmth right next to it, fading out past radius blocks.
+  # Only the warmest campfire counts.
+  campfire:
+    warmth: 15
+    soul-warmth: 10
+    radius: 4
   sprinting: 2
   # For 10 seconds after eating cooked meat, stew, soup, baked potato or pumpkin pie.
   warm-food: 2
@@ -89,6 +98,8 @@ season-settings:
   winter:
     # Controls how water freezes in winter: 'disabled' (default), 'partial' (lightweight freezing), or 'full' (all water to ice)
     water-freezing: "disabled"
+    # How fast crops under open sky grow in winter: 0 = not at all, 0.5 = half speed, 1 = normal.
+    outdoor-crop-growth: 0.5
   summer:
     # Enable or disable plugin-driven sweet berry bush spawning during summer. Set to 'false' to disable it.
     berry-bush-spawning: true
@@ -108,7 +119,8 @@ temperature-effects:
     freezing-damage:
       enabled: true
       threshold-offset: -10 # How many degrees below the cold threshold that damage starts
-      damage-per-degree: 1 # How much damage to apply per degree below the freezing damage threshold
+      damage-per-degree: 0.2 # How much damage to apply per degree below the freezing damage threshold
+      max-damage: 2.0 # Most damage per update (2.0 = one heart); a lit campfire nearby keeps you warm
   heat:
     slowness:
       enabled: true
@@ -134,18 +146,20 @@ messages:
     spring: "&7Mild. Flowers bloom, ice melts, more sheep, cows, pigs, rabbits and chickens."
     summer: "&7Hot (+8°C). Crops in the open grow faster, zombies spawn as husks, berry bushes appear. Rain cools you down."
     autumn: "&7Cool (-3°C). Mushroom patches appear, some mobs wear pumpkins, more mooshrooms, frogs and foxes."
-    winter: "&7Cold (-12°C). Crops in the open stop growing, skeletons spawn as strays, aurora some nights."
+    winter: "&7Cold (-12°C). Crops in the open grow at half speed, campfires keep you warm, skeletons spawn as strays, aurora some nights."
   set: "&aSeason changed to &f{season}&a. Next: &f{next} &ain &f{time}"
   set-usage: "&cUsage: /season set <spring|summer|autumn|winter>"
   invalid-season: "&c'{input}' is not a season. Use spring, summer, autumn or winter."
   unknown-subcommand: "&cUnknown subcommand '{input}'. Use /season help."
-  no-permission: "&cYou don't have permission to change the season."
+  no-permission: "&cYou don't have permission to do that."
+  reloaded: "&aSeasonsPlugin config reloaded."
   help:
     - "&6&l/season &7commands:"
     - "&e/season &8- &7current season, time left and the next season"
     - "&e/season help &8- &7this list"
   help-admin:
     - "&c/season set <season> &8- &7change the season now"
+    - "&c/season reload &8- &7reload config.yml"
   season-names:
     spring: "&dSpring"
     summer: "&eSummer"

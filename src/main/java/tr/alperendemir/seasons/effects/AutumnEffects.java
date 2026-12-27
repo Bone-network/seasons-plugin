@@ -46,7 +46,7 @@ public class AutumnEffects implements Listener {
         }
         if (plugin.getSeasonManager().getCurrentSeason() == SeasonManager.Season.AUTUMN) {
             LivingEntity entity = event.getEntity();
-            if (plugin.getConfigManager().isWorldDisabled(entity.getWorld())) {
+            if (plugin.getConfigManager().isNotSeasonal(entity.getWorld())) {
                 return;
             }
 
@@ -93,7 +93,7 @@ public class AutumnEffects implements Listener {
         if (plugin.getSeasonManager().getCurrentSeason() == SeasonManager.Season.AUTUMN) {
             // Don't process the chunk immediately - schedule it for later to avoid blocking the server thread
             final Chunk chunk = event.getChunk();
-            if (plugin.getConfigManager().isWorldDisabled(chunk.getWorld())) {
+            if (plugin.getConfigManager().isNotSeasonal(chunk.getWorld())) {
                 return;
             }
             

@@ -46,7 +46,7 @@ public class WinterEffects implements Listener {
 
     private void displayAuroraBorealis() {
         for (World world : Bukkit.getWorlds()) {
-            if (plugin.getConfigManager().isWorldDisabled(world)) {
+            if (plugin.getConfigManager().isNotSeasonal(world)) {
                 continue;
             }
             if (plugin.getSeasonManager().getCurrentSeason() == SeasonManager.Season.WINTER) {
@@ -90,7 +90,7 @@ public class WinterEffects implements Listener {
         }
         if (plugin.getSeasonManager().getCurrentSeason() == SeasonManager.Season.WINTER) {
             Entity entity = event.getEntity();
-            if (plugin.getConfigManager().isWorldDisabled(entity.getWorld())) {
+            if (plugin.getConfigManager().isNotSeasonal(entity.getWorld())) {
                 return;
             }
             // Check if the entity has metadata indicating it was custom spawned
@@ -162,7 +162,7 @@ public class WinterEffects implements Listener {
     public void onBlockForm(BlockFormEvent event) {
         if (plugin.getSeasonManager().getCurrentSeason() == SeasonManager.Season.WINTER) {
             Block block = event.getBlock();
-            if (plugin.getConfigManager().isWorldDisabled(block.getWorld())) {
+            if (plugin.getConfigManager().isNotSeasonal(block.getWorld())) {
                 return;
             }
             if (block.getType() == Material.WATER) {
@@ -178,12 +178,13 @@ public class WinterEffects implements Listener {
     public void onBlockGrow(BlockGrowEvent event) {
         if (plugin.getSeasonManager().getCurrentSeason() == SeasonManager.Season.WINTER) {
             Block block = event.getBlock();
-            if (plugin.getConfigManager().isWorldDisabled(block.getWorld())) {
+            if (plugin.getConfigManager().isNotSeasonal(block.getWorld())) {
                 return;
             }
-            // Check if the block is a crop/plant and does not have a block above it
-            if (isCrop(block.getType()) && isExposedToSky(block)) {
-                event.setCancelled(true); // Prevent growth
+            // Exposed crops grow slower: each growth step only happens outdoor-crop-growth of the time.
+            if (isCrop(block.getType()) && isExposedToSky(block)
+                    && java.util.concurrent.ThreadLocalRandom.current().nextDouble() >= plugin.getConfigManager().getWinterCropGrowth()) {
+                event.setCancelled(true);
             }
         }
     }
@@ -227,7 +228,7 @@ public class WinterEffects implements Listener {
         
         try {
             World world = chunk.getWorld();
-            if (world == null || plugin.getConfigManager().isWorldDisabled(world)) {
+            if (world == null || plugin.getConfigManager().isNotSeasonal(world)) {
                 return;
             }
             

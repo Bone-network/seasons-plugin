@@ -41,6 +41,7 @@ public class SeasonsCommand implements TabExecutor {
             case "" -> info(sender);
             case "help" -> help(sender);
             case "set" -> set(sender, args);
+            case "reload" -> reload(sender);
             default -> sender.sendMessage(color(text("unknown-subcommand").replace("{input}", args[0])));
         }
         return true;
@@ -95,6 +96,17 @@ public class SeasonsCommand implements TabExecutor {
         send(sender, "set", seasons.getCurrentSeason(), seasons.getNextSeason(), seasons.getTimeLeft());
     }
 
+    private void reload(CommandSender sender) {
+        if (!sender.hasPermission(ADMIN)) {
+            sender.sendMessage(color(text("no-permission")));
+            return;
+        }
+        plugin.getConfigManager().reload();
+        plugin.getSeasonManager().loadLength();
+        plugin.getPlayerManager().getTemperatureCalculator().reload();
+        sender.sendMessage(color(text("reloaded")));
+    }
+
     private static Season parse(String name) {
         String value = name.trim().toUpperCase(Locale.ROOT);
         if (value.equals("FALL")) return Season.AUTUMN;
@@ -146,7 +158,10 @@ public class SeasonsCommand implements TabExecutor {
         List<String> options = new ArrayList<>();
         if (args.length == 1) {
             options.add("help");
-            if (sender.hasPermission(ADMIN)) options.add("set");
+            if (sender.hasPermission(ADMIN)) {
+                options.add("set");
+                options.add("reload");
+            }
         } else if (args.length == 2 && args[0].equalsIgnoreCase("set") && sender.hasPermission(ADMIN)) {
             Arrays.stream(Season.values()).forEach(s -> options.add(s.name().toLowerCase(Locale.ROOT)));
         }

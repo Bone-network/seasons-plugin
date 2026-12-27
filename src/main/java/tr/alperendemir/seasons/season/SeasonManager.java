@@ -26,7 +26,6 @@ public class SeasonManager {
 
     public SeasonManager(Seasons plugin) {
         this.plugin = plugin;
-        plugin.getLogger().info("SeasonManager constructor called."); // Debug log
 
         // Load configuration but do not start timers yet
         loadConfiguration();
@@ -36,8 +35,14 @@ public class SeasonManager {
      * Starts the season timer and activates effects for the current season.
      * This method should be called after the plugin is fully enabled.
      */
+    /** Reads season-duration-ticks; the current season keeps its start time (for /season reload). */
+    public void loadLength() {
+        long ticks = plugin.getConfigManager().getSeasonDurationTicks();
+        seasonLengthMillis = ticks * 50L;
+        plugin.getLogger().info("Season length: " + ticks + " ticks (" + (seasonLengthMillis / 60_000L) + " minutes)");
+    }
+
     public void start() {
-        plugin.getLogger().info("Starting SeasonManager timers and effects.");
         startSeasonTimer();
         activateCurrentSeasonEffects();
     }
@@ -45,16 +50,11 @@ public class SeasonManager {
     private void loadConfiguration() {
         ConfigManager configManager = plugin.getConfigManager();
 
-        plugin.getLogger().info("SeasonManager loading configuration."); // Debug log
 
-        // Load season duration from config.yml using ConfigManager's method
-        long ticks = configManager.getSeasonDurationTicks();
-        seasonLengthMillis = ticks * 50L;
-        plugin.getLogger().info("Season length: " + ticks + " ticks (" + (seasonLengthMillis / 60_000L) + " minutes)");
+        loadLength();
 
         // Load the current season from seasons.yml using ConfigManager
         String seasonName = configManager.getCurrentSeasonName();
-        plugin.getLogger().info("Current season loaded from config: " + seasonName); // Debug log
 
         currentSeason = parseSeason(seasonName);
 

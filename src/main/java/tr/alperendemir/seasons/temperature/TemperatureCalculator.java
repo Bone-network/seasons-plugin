@@ -4,6 +4,7 @@ import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.block.Block;
+import org.bukkit.block.data.Lightable;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -41,6 +42,9 @@ public class TemperatureCalculator implements Listener {
     private TemperatureModel model;
     private Map<String, Double> seasonOffsets;
     private Map<String, Double> armorWarmth;
+    private double netherTemperature = 38, endTemperature = 15;
+    private double campfireWarmth = 15, soulCampfireWarmth = 10;
+    private int campfireRadius = 4;
 
     public TemperatureCalculator(Seasons plugin) {
         this.plugin = plugin;
@@ -50,6 +54,13 @@ public class TemperatureCalculator implements Listener {
     public void reload() {
         ConfigurationSection t = plugin.getConfig().getConfigurationSection("temperature");
         Settings d = Settings.DEFAULT;
+        if (t != null) {
+            netherTemperature = t.getDouble("nether", 38);
+            endTemperature = t.getDouble("end", 15);
+            campfireWarmth = t.getDouble("campfire.warmth", 15);
+            soulCampfireWarmth = t.getDouble("campfire.soul-warmth", 10);
+            campfireRadius = Math.max(0, Math.min(8, t.getInt("campfire.radius", 4)));
+        }
         if (t == null) {
             model = new TemperatureModel(d);
             seasonOffsets = Settings.DEFAULT_SEASONS;
@@ -105,13 +116,41 @@ public class TemperatureCalculator implements Listener {
                 player.isSprinting(),
                 ate != null && System.currentTimeMillis() - ate < WARM_FOOD_MILLIS,
                 block.getLightFromBlocks(),
-                y));
+                y,
+                switch (world.getEnvironment()) {
+                    case NETHER -> netherTemperature;
+                    case THE_END -> endTemperature;
+                    default -> Double.NaN;
+                },
+                campfires(loc)));
     }
 
     /**
      * Rain or snow only if it is storming, nothing is overhead and the biome gets any (deserts,
      * savannas and badlands have no humidity and never do). Cold biomes get snow.
      */
+    /** Warmth from the warmest lit campfire within campfire.radius (they don't add up). */
+    private double campfires(Location at) {
+        if (campfireRadius <= 0) return 0;
+        World world = at.getWorld();
+        int cx = at.getBlockX(), cy = at.getBlockY(), cz = at.getBlockZ();
+        double best = 0;
+        for (int dx = -campfireRadius; dx <= campfireRadius; dx++) {
+            for (int dy = -campfireRadius; dy <= campfireRadius; dy++) {
+                for (int dz = -campfireRadius; dz <= campfireRadius; dz++) {
+                    Block block = world.getBlockAt(cx + dx, cy + dy, cz + dz);
+                    Material type = block.getType();
+                    if (type != Material.CAMPFIRE && type != Material.SOUL_CAMPFIRE) continue;
+                    if (block.getBlockData() instanceof Lightable lit && !lit.isLit()) continue;
+                    double max = type == Material.CAMPFIRE ? campfireWarmth : soulCampfireWarmth;
+                    best = Math.max(best, TemperatureModel.campfire(max, campfireRadius,
+                            Math.sqrt(dx * dx + dy * dy + dz * dz)));
+                }
+            }
+        }
+        return best;
+    }
+
     private static Precipitation precipitation(World world, int x, int y, int z, double climate) {
         if (!world.hasStorm()) return Precipitation.NONE;
         if (world.getHighestBlockYAt(x, z) > y) return Precipitation.NONE;

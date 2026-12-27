@@ -26,13 +26,10 @@ public class Seasons extends JavaPlugin {
         instance = this;
 
         configManager = new ConfigManager();
-        getLogger().info("ConfigManager created."); // Debug log
 
         dataManager = new DataManager();
-        getLogger().info("DataManager created."); // Debug log
 
         seasonManager = new SeasonManager(this);
-        getLogger().info("SeasonManager created."); // Debug log
 
         Bukkit.getScheduler().scheduleSyncDelayedTask(this, () -> {
             this.seasonManager.start();
@@ -42,10 +39,8 @@ public class Seasons extends JavaPlugin {
         // registered every effect listener twice.
 
         playerManager = new PlayerManager();
-        getLogger().info("PlayerManager created."); // Debug log
 
         temperatureAPI = new TemperatureAPI();
-        getLogger().info("TemperatureAPI created."); // Debug log
 
         // Register listeners
         playerManager.registerEvents();
@@ -68,7 +63,7 @@ public class Seasons extends JavaPlugin {
             }
         }
 
-        getLogger().info("Seasons plugin has been enabled!");
+        getLogger().info("Enabled. Season: " + seasonManager.getCurrentSeason());
     }
 
     @Override

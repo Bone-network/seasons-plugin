@@ -50,7 +50,8 @@ public class TemperatureEffects {
         if (configManager.isFreezingDamageEnabled()) {
             double damageThreshold = coldThreshold + configManager.getFreezingDamageThresholdOffset();
             if (temperature < damageThreshold) {
-                double damage = Math.abs(temperature - damageThreshold) * configManager.getFreezingDamagePerDegree();
+                double damage = Math.min(configManager.getFreezingDamageMax(),
+                        Math.abs(temperature - damageThreshold) * configManager.getFreezingDamagePerDegree());
                 player.damage(damage);
             }
         }

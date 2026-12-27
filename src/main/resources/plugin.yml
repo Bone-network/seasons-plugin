@@ -7,9 +7,9 @@ softdepend: [PlaceholderAPI]
 commands:
   season:
     description: Show the current season, or change it (admins)
-    usage: /season | help | set <spring|summer|autumn|winter>
+    usage: /season | help | set <spring|summer|autumn|winter> | reload
 
 permissions:
   bonenetwork.seasons.admin:
-    description: Change the season with /season set
+    description: Change the season (/season set) and reload the config (/season reload)
     default: op

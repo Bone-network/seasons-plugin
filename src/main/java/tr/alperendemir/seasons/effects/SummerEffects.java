@@ -54,7 +54,7 @@ public class SummerEffects implements Listener {
         }
         if (plugin.getSeasonManager().getCurrentSeason() == SeasonManager.Season.SUMMER) {
             Entity entity = event.getEntity();
-            if (plugin.getConfigManager().isWorldDisabled(entity.getWorld())) {
+            if (plugin.getConfigManager().isNotSeasonal(entity.getWorld())) {
                 return;
             }
             if (jungleAnimals.contains(entity.getType())) {
@@ -117,7 +117,7 @@ public class SummerEffects implements Listener {
     public void onBlockGrow(BlockGrowEvent event) {
         if (plugin.getSeasonManager().getCurrentSeason() == SeasonManager.Season.SUMMER) {
             Block block = event.getBlock();
-            if (plugin.getConfigManager().isWorldDisabled(block.getWorld())) {
+            if (plugin.getConfigManager().isNotSeasonal(block.getWorld())) {
                 return;
             }
             if (isCrop(block.getType()) && isExposedToSky(block)) {
@@ -140,7 +140,7 @@ public class SummerEffects implements Listener {
     public void onChunkLoad(ChunkLoadEvent event) {
         if (plugin.getSeasonManager().getCurrentSeason() == SeasonManager.Season.SUMMER) {
             Chunk chunk = event.getChunk();
-            if (plugin.getConfigManager().isWorldDisabled(chunk.getWorld())) {
+            if (plugin.getConfigManager().isNotSeasonal(chunk.getWorld())) {
                 return;
             }
             removeFlowers(chunk);

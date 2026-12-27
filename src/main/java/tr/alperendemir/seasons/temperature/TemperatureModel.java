@@ -11,7 +11,8 @@ import java.util.Map;
  * curve, sunshine when standing in direct sun with no rain, and rain, snow or a thunderstorm only
  * when it actually falls on the player. Out of the open sky (indoors, caves) the result is pulled
  * toward {@link Settings#indoorTemperature}. Water, armor, sprinting, warm food, nearby light and
- * height come on top. {@link #approach} then moves the body temperature toward that value a little
+ * height come on top, and a lit campfire nearby warms you. In the Nether and the End there are no
+ * seasons, weather or days: the air starts from that dimension's fixed temperature. {@link #approach} then moves the body temperature toward that value a little
  * each update, so it never jumps.
  */
 public final class TemperatureModel {
@@ -34,11 +35,13 @@ public final class TemperatureModel {
      * @param recentlyAte    the player ate warm food a moment ago
      * @param blockLight     light from blocks (torches, fire, lava), 0-15
      * @param y              block height
+     * @param fixedBase      the dimension's fixed temperature (Nether, End), or NaN in the overworld
+     * @param campfireWarmth °C from lit campfires nearby
      */
     public record Conditions(double biomeClimate, double seasonOffset, long dayTime, int skyLight,
                              Precipitation precipitation, boolean thundering, boolean inWater,
                              double armorWarmth, boolean sprinting, boolean recentlyAte,
-                             int blockLight, int y) {
+                             int blockLight, int y, double fixedBase, double campfireWarmth) {
     }
 
     /** All the numbers, from config.yml {@code temperature}. */
@@ -81,6 +84,9 @@ public final class TemperatureModel {
 
     /** The air temperature around the player, in °C. */
     public double air(Conditions c) {
+        if (!Double.isNaN(c.fixedBase())) {
+            return personal(c.fixedBase(), c, false);
+        }
         double outdoor = biome(c.biomeClimate()) + c.seasonOffset() + dayCurve(c.dayTime());
         boolean day = c.dayTime() % 24000 < 12500;
         if (c.skyLight() >= 15 && day && c.precipitation() == Precipitation.NONE) {
@@ -93,14 +99,18 @@ public final class TemperatureModel {
         }
         // Out of the open sky the weather and sun matter less: pull toward the indoor temperature.
         double shelter = settings.indoorBlend() * (1 - Math.max(0, Math.min(15, c.skyLight())) / 15.0);
-        double t = outdoor + (settings.indoorTemperature() - outdoor) * shelter;
+        return personal(outdoor + (settings.indoorTemperature() - outdoor) * shelter, c, true);
+    }
 
+    /** What the player does and has around them: water, armor, food, light, campfires, height. */
+    private double personal(double t, Conditions c, boolean height) {
         if (c.inWater()) t += settings.water();
         t += c.armorWarmth();
         if (c.sprinting()) t += settings.sprinting();
         if (c.recentlyAte()) t += settings.warmFood();
         if (c.blockLight() > settings.lightFrom()) t += (c.blockLight() - settings.lightFrom()) * settings.perLight();
-        if (c.y() > settings.heightFrom()) t -= (c.y() - settings.heightFrom()) * settings.perBlockUp();
+        t += c.campfireWarmth();
+        if (height && c.y() > settings.heightFrom()) t -= (c.y() - settings.heightFrom()) * settings.perBlockUp();
         return t;
     }
 
@@ -123,6 +133,15 @@ public final class TemperatureModel {
     public double dayCurve(long dayTime) {
         double phase = ((dayTime % 24000) - 6000) / 24000.0 * 2 * Math.PI;
         return settings.dayNightSwing() * Math.cos(phase);
+    }
+
+    /**
+     * Warmth from one campfire {@code distance} blocks away: {@code max} right next to it, fading
+     * in a straight line to 0 at {@code radius + 1}.
+     */
+    public static double campfire(double max, double radius, double distance) {
+        if (distance > radius) return 0;
+        return max * (1 - distance / (radius + 1));
     }
 
     /** Moves the body temperature toward the air temperature by at most changePerUpdate. */

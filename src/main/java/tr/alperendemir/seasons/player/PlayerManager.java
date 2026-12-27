@@ -31,6 +31,10 @@ public class PlayerManager implements Listener {
                 20L * Seasons.getInstance().getConfigManager().getTemperatureUpdateInterval());
     }
 
+    public TemperatureCalculator getTemperatureCalculator() {
+        return temperatureCalculator;
+    }
+
     public void registerEvents() {
         Bukkit.getPluginManager().registerEvents(this, Seasons.getInstance());
         Bukkit.getPluginManager().registerEvents(temperatureCalculator, Seasons.getInstance());

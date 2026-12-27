@@ -118,6 +118,21 @@ public class ConfigManager {
         return world != null && isWorldDisabled(world.getName());
     }
 
+    /**
+     * Seasons (effects, crop growth, mob spawns) only happen in overworld-type worlds that are
+     * not disabled. The Nether and the End have no seasons; they keep a fixed temperature.
+     */
+    public boolean isNotSeasonal(World world) {
+        return world == null || isWorldDisabled(world) || world.getEnvironment() != World.Environment.NORMAL;
+    }
+
+    /** Re-reads config.yml (for /season reload). */
+    public void reload() {
+        plugin.reloadConfig();
+        saveDefaultConfig();
+        loadDisabledWorlds();
+    }
+
     // --- Temperature Effects ---
     public boolean isColdSlownessEnabled() {
         return config.getBoolean("temperature-effects.cold.slowness.enabled", true);
@@ -152,7 +167,7 @@ public class ConfigManager {
     }
 
     public double getFreezingDamagePerDegree() {
-        return config.getDouble("temperature-effects.cold.freezing-damage.damage-per-degree", 1.0);
+        return config.getDouble("temperature-effects.cold.freezing-damage.damage-per-degree", 0.2);
     }
 
     public boolean isHeatSlownessEnabled() {
@@ -190,6 +205,16 @@ public class ConfigManager {
     /** Degrees above heat-effect-threshold where burning starts. */
     public double getHeatBurningThresholdOffset() {
         return config.getDouble("temperature-effects.heat.burning.threshold-offset", 10.0);
+    }
+
+    /** Most freezing damage per update (2.0 = one heart). */
+    public double getFreezingDamageMax() {
+        return config.getDouble("temperature-effects.cold.freezing-damage.max-damage", 2.0);
+    }
+
+    /** How fast exposed crops grow in winter: 0 = not at all, 0.5 = half speed, 1 = normal. */
+    public double getWinterCropGrowth() {
+        return Math.max(0, Math.min(1, config.getDouble("season-settings.winter.outdoor-crop-growth", 0.5)));
     }
 
     public int getHeatBurningMaxTicks() {
