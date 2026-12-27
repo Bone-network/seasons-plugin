@@ -3,3 +3,14 @@ version: '${version}'
 main: tr.alperendemir.seasons.Seasons
 api-version: '26.3'
 softdepend: [PlaceholderAPI]
+
+commands:
+  seasons:
+    description: Show the current season, or change it (admins)
+    usage: /<command> | help | set <spring|summer|autumn|winter>
+    aliases: [season]
+
+permissions:
+  bonenetwork.seasons.admin:
+    description: Change the season with /seasons set
+    default: op

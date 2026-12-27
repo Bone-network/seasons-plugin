@@ -1,6 +1,8 @@
 package tr.alperendemir.seasons;
 
 import org.bukkit.Bukkit;
+import org.bukkit.command.PluginCommand;
+import tr.alperendemir.seasons.command.SeasonsCommand;
 import org.bukkit.event.HandlerList;
 import org.bukkit.plugin.java.JavaPlugin;
 import tr.alperendemir.seasons.api.TemperatureAPI;
@@ -49,6 +51,13 @@ public class Seasons extends JavaPlugin {
         playerManager.registerEvents();
 
         setupPlaceholders();
+
+        PluginCommand seasonsCommand = getCommand("seasons");
+        if (seasonsCommand != null) {
+            SeasonsCommand executor = new SeasonsCommand(this);
+            seasonsCommand.setExecutor(executor);
+            seasonsCommand.setTabCompleter(executor);
+        }
 
         getLogger().info("Seasons plugin has been enabled!");
     }

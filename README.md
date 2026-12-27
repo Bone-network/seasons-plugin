@@ -165,6 +165,16 @@ temperature-effects:
 current-season: SPRING
 ```
 
+## Commands (Bone Network fork)
+
+| Command | Permission | What it does |
+|---------|------------|--------------|
+| `/seasons` (alias `/season`) | everyone | Current season, time left and the next season |
+| `/seasons help` | everyone | List the commands |
+| `/seasons set <season>` | `bonenetwork.seasons.admin` (op) | Change the season now |
+
+Text is under `messages` in config.yml.
+
 ## Developer API (Bone Network fork)
 
 Add `depend: [SeasonsPlugin]` to your plugin.yml, then:

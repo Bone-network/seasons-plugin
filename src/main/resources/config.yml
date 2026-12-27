@@ -72,3 +72,21 @@ temperature-effects:
       enabled: true
       ticks-per-degree: 4 # How many ticks of fire to apply per degree above the threshold (20 ticks = 1 second)
       max-ticks: 100
+
+# Text for /seasons ('&' color codes). Placeholders: {season}, {next}, {time}.
+messages:
+  info: "&6Season: &f{season} &7- &f{time} &7left. Next: &f{next}"
+  set: "&aSeason changed to &f{season}&a. Next: &f{next} &ain &f{time}"
+  set-usage: "&cUsage: /seasons set <spring|summer|autumn|winter>"
+  no-permission: "&cYou don't have permission to change the season."
+  help:
+    - "&6&l/seasons &7commands:"
+    - "&e/seasons &8- &7current season, time left and the next season"
+    - "&e/seasons help &8- &7this list"
+  help-admin:
+    - "&c/seasons set <season> &8- &7change the season now"
+  season-names:
+    spring: "&dSpring"
+    summer: "&eSummer"
+    autumn: "&6Autumn"
+    winter: "&bWinter"
