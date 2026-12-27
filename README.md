@@ -167,7 +167,7 @@ current-season: SPRING
 
 ## Developer API (Bone Network fork)
 
-Add `depend: [Seasons]` to your plugin.yml, then:
+Add `depend: [SeasonsPlugin]` to your plugin.yml, then:
 
 ```java
 Season season = SeasonsAPI.getCurrentSeason();   // SPRING, SUMMER, AUTUMN, WINTER (global)

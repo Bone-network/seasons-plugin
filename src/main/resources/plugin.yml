@@ -1,4 +1,4 @@
-name: Seasons
+name: SeasonsPlugin
 version: '${version}'
 main: tr.alperendemir.seasons.Seasons
 api-version: '26.3'
