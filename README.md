@@ -187,6 +187,11 @@ SeasonsAPI.setSeason(Season.WINTER);             // switch now
 
 @EventHandler
 public void onSeasonChange(SeasonChangeEvent event) { ... }  // previous, current
+
+@EventHandler
+public void onSeasonInfo(SeasonInfoEvent event) {     // someone ran /season
+    event.getSender().sendMessage("...");             // add your own lines after ours
+}
 ```
 
 The season start time is saved in `seasons.yml` (`season-started-at`), so restarts continue the

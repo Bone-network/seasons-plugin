@@ -1,11 +1,14 @@
 package tr.alperendemir.seasons.command;
 
+import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.TabExecutor;
+import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
 import tr.alperendemir.seasons.Seasons;
+import tr.alperendemir.seasons.api.SeasonInfoEvent;
 import tr.alperendemir.seasons.season.SeasonManager;
 import tr.alperendemir.seasons.season.SeasonManager.Season;
 
@@ -16,7 +19,8 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * /season: the current season and time left. /season help lists the subcommands;
+ * /season: the current season, time left, what the season does, the sender's temperature and the
+ * next season; then {@link SeasonInfoEvent} lets other plugins add lines (featured crops). /season help lists the subcommands;
  * /season set &lt;season&gt; switches season (bonenetwork.seasons.admin). Text is under
  * messages in config.yml ('&amp;' color codes; {season}, {next}, {time} placeholders).
  */
@@ -44,7 +48,25 @@ public class SeasonsCommand implements TabExecutor {
 
     private void info(CommandSender sender) {
         SeasonManager seasons = plugin.getSeasonManager();
-        send(sender, "info", seasons.getCurrentSeason(), seasons.getNextSeason(), seasons.getTimeLeft());
+        Season season = seasons.getCurrentSeason();
+        send(sender, "info", season, seasons.getNextSeason(), seasons.getTimeLeft());
+        String effects = text("effects." + season.name().toLowerCase(Locale.ROOT));
+        if (!effects.startsWith("effects.")) sender.sendMessage(color(effects));
+        if (sender instanceof Player player) {
+            String temperature = temperature(player);
+            if (temperature != null) sender.sendMessage(color(text("temperature").replace("{temperature}", temperature)));
+        }
+        send(sender, "next", season, seasons.getNextSeason(), seasons.getTimeLeft());
+        Bukkit.getPluginManager().callEvent(new SeasonInfoEvent(sender));
+    }
+
+    /** The player's temperature in the configured unit, or null if it isn't known yet. */
+    private String temperature(Player player) {
+        double celsius = plugin.getTemperatureAPI().getPlayerTemperature(player);
+        if (Double.isNaN(celsius)) return null;
+        boolean fahrenheit = plugin.getConfigManager().isTemperatureInFahrenheit();
+        double value = fahrenheit ? celsius * 9 / 5 + 32 : celsius;
+        return String.format(Locale.ROOT, "%.1f°%s", value, fahrenheit ? "F" : "C");
     }
 
     private void help(CommandSender sender) {

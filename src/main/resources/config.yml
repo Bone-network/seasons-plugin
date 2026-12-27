@@ -75,7 +75,15 @@ temperature-effects:
 
 # Text for /season ('&' color codes). Placeholders: {season}, {next}, {time}, {input}.
 messages:
-  info: "&6Season: &f{season} &7- &f{time} &7left. Next: &f{next}"
+  info: "&6Season: &f{season} &7- &f{time} &7left"
+  next: "&7Next: &f{next} &7in &f{time}"
+  temperature: "&7Your temperature: &f{temperature}"
+  # What each season does, shown by /season. Keep these in step with the effects above.
+  effects:
+    spring: "&7Mild (+5°C). Flowers bloom, ice melts, more sheep, cows, pigs, rabbits and chickens."
+    summer: "&7Hot (+15°C). No rain, crops in the open grow faster, zombies spawn as husks, berry bushes appear."
+    autumn: "&7Cool (-5°C). Mushroom patches appear, some mobs wear pumpkins, more mooshrooms, frogs and foxes."
+    winter: "&7Cold (-15°C). Crops in the open stop growing, skeletons spawn as strays, aurora some nights."
   set: "&aSeason changed to &f{season}&a. Next: &f{next} &ain &f{time}"
   set-usage: "&cUsage: /season set <spring|summer|autumn|winter>"
   invalid-season: "&c'{input}' is not a season. Use spring, summer, autumn or winter."
