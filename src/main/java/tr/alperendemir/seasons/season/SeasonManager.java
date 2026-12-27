@@ -21,7 +21,7 @@ public class SeasonManager {
     private WinterEffects winterEffects;
     private SummerEffects summerEffects;
     private AutumnEffects autumnEffects;
-    private int seasonDuration; // Duration in minutes
+    private long seasonLengthMillis; // season-duration-ticks x 50 ms
     private long seasonStartRealTime; // System time when the season started
 
     public SeasonManager(Seasons plugin) {
@@ -48,8 +48,9 @@ public class SeasonManager {
         plugin.getLogger().info("SeasonManager loading configuration."); // Debug log
 
         // Load season duration from config.yml using ConfigManager's method
-        seasonDuration = configManager.getSeasonDuration();
-        plugin.getLogger().info("Season duration loaded: " + seasonDuration); // Debug log
+        long ticks = configManager.getSeasonDurationTicks();
+        seasonLengthMillis = ticks * 50L;
+        plugin.getLogger().info("Season length: " + ticks + " ticks (" + (seasonLengthMillis / 60_000L) + " minutes)");
 
         // Load the current season from seasons.yml using ConfigManager
         String seasonName = configManager.getCurrentSeasonName();
@@ -171,7 +172,7 @@ public class SeasonManager {
 
     /** Epoch millis when the current season ends (season-duration after it started). */
     public long getSeasonEndsAt() {
-        return seasonStartRealTime + Math.max(1, seasonDuration) * 60_000L;
+        return seasonStartRealTime + seasonLengthMillis;
     }
 
     /** Time until the next season change; zero if it is due. */
@@ -184,14 +185,11 @@ public class SeasonManager {
             if (isSeasonChangeDue()) {
                 changeSeason();
             }
-        }, 0L, 60 * 20L); // Check every minute (60 seconds * 20 ticks/second)
+        }, 0L, 20L); // Check every second
     }
 
     private boolean isSeasonChangeDue() {
-        long currentTime = System.currentTimeMillis();
-        long elapsedTime = (currentTime - seasonStartRealTime) / (1000 * 60); // Convert to minutes
-
-        return elapsedTime >= seasonDuration;
+        return System.currentTimeMillis() - seasonStartRealTime >= seasonLengthMillis;
     }
 
     /**
@@ -200,7 +198,7 @@ public class SeasonManager {
      * passed, so the server lands on the season it would be in had it kept running.
      */
     private void changeSeason() {
-        long length = Math.max(1, seasonDuration) * 60_000L;
+        long length = seasonLengthMillis;
         long passed = Math.max(1, (System.currentTimeMillis() - seasonStartRealTime) / length);
         int nextSeasonOrdinal = (int) ((currentSeason.ordinal() + passed) % Season.values().length);
         Season next = Season.values()[nextSeasonOrdinal];

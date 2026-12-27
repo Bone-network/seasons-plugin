@@ -4,7 +4,6 @@ import org.bukkit.ChatColor;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.TabExecutor;
-import org.bukkit.configuration.ConfigurationSection;
 import org.jetbrains.annotations.NotNull;
 import tr.alperendemir.seasons.Seasons;
 import tr.alperendemir.seasons.season.SeasonManager;
@@ -17,8 +16,8 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * /seasons: the current season and time left. /seasons help lists the subcommands;
- * /seasons set &lt;season&gt; switches season (bonenetwork.seasons.admin). Text is under
+ * /season: the current season and time left. /season help lists the subcommands;
+ * /season set &lt;season&gt; switches season (bonenetwork.seasons.admin). Text is under
  * messages in config.yml ('&amp;' color codes; {season}, {next}, {time} placeholders).
  */
 public class SeasonsCommand implements TabExecutor {
@@ -36,8 +35,9 @@ public class SeasonsCommand implements TabExecutor {
         String sub = args.length == 0 ? "" : args[0].toLowerCase(Locale.ROOT);
         switch (sub) {
             case "" -> info(sender);
+            case "help" -> help(sender);
             case "set" -> set(sender, args);
-            default -> help(sender);
+            default -> sender.sendMessage(color(text("unknown-subcommand").replace("{input}", args[0])));
         }
         return true;
     }
@@ -59,9 +59,13 @@ public class SeasonsCommand implements TabExecutor {
             sender.sendMessage(color(text("no-permission")));
             return;
         }
-        Season season = args.length >= 2 ? parse(args[1]) : null;
-        if (season == null) {
+        if (args.length < 2) {
             sender.sendMessage(color(text("set-usage")));
+            return;
+        }
+        Season season = parse(args[1]);
+        if (season == null) {
+            sender.sendMessage(color(text("invalid-season").replace("{input}", args[1])));
             return;
         }
         SeasonManager seasons = plugin.getSeasonManager();
@@ -100,17 +104,14 @@ public class SeasonsCommand implements TabExecutor {
         return Math.max(0, duration.toSecondsPart()) + "s";
     }
 
-    private ConfigurationSection messages() {
-        ConfigurationSection section = plugin.getConfig().getConfigurationSection("messages");
-        return section != null ? section : plugin.getConfig().createSection("messages");
-    }
-
+    // Full paths, so keys missing from an older config.yml fall back to the bundled defaults.
     private String text(String key) {
-        return messages().getString(key, key);
+        String value = plugin.getConfig().getString("messages." + key);
+        return value != null && !value.isBlank() ? value : key;
     }
 
     private List<String> lines(String key) {
-        return messages().getStringList(key);
+        return plugin.getConfig().getStringList("messages." + key);
     }
 
     private static String color(String text) {

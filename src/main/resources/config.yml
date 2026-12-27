@@ -31,8 +31,8 @@ visual-effects:
 temperature-update-interval: 2
 
 # Season Settings
-# Configure the duration of each season in minutes.
-season-duration: 180  # 3 hours
+# Length of each season in ticks (20 ticks = 1 second). 216000 = 3 hours.
+season-duration-ticks: 216000
 
 # Settings for specific seasons and their effects
 season-settings:
@@ -73,18 +73,20 @@ temperature-effects:
       ticks-per-degree: 4 # How many ticks of fire to apply per degree above the threshold (20 ticks = 1 second)
       max-ticks: 100
 
-# Text for /seasons ('&' color codes). Placeholders: {season}, {next}, {time}.
+# Text for /season ('&' color codes). Placeholders: {season}, {next}, {time}, {input}.
 messages:
   info: "&6Season: &f{season} &7- &f{time} &7left. Next: &f{next}"
   set: "&aSeason changed to &f{season}&a. Next: &f{next} &ain &f{time}"
-  set-usage: "&cUsage: /seasons set <spring|summer|autumn|winter>"
+  set-usage: "&cUsage: /season set <spring|summer|autumn|winter>"
+  invalid-season: "&c'{input}' is not a season. Use spring, summer, autumn or winter."
+  unknown-subcommand: "&cUnknown subcommand '{input}'. Use /season help."
   no-permission: "&cYou don't have permission to change the season."
   help:
-    - "&6&l/seasons &7commands:"
-    - "&e/seasons &8- &7current season, time left and the next season"
-    - "&e/seasons help &8- &7this list"
+    - "&6&l/season &7commands:"
+    - "&e/season &8- &7current season, time left and the next season"
+    - "&e/season help &8- &7this list"
   help-admin:
-    - "&c/seasons set <season> &8- &7change the season now"
+    - "&c/season set <season> &8- &7change the season now"
   season-names:
     spring: "&dSpring"
     summer: "&eSummer"

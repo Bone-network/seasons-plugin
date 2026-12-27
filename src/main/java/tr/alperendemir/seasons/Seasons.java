@@ -52,11 +52,20 @@ public class Seasons extends JavaPlugin {
 
         setupPlaceholders();
 
-        PluginCommand seasonsCommand = getCommand("seasons");
-        if (seasonsCommand != null) {
+        PluginCommand seasonCommand = getCommand("season");
+        if (seasonCommand == null) {
+            getLogger().severe("The /season command is missing from plugin.yml.");
+        } else {
             SeasonsCommand executor = new SeasonsCommand(this);
-            seasonsCommand.setExecutor(executor);
-            seasonsCommand.setTabCompleter(executor);
+            seasonCommand.setExecutor(executor);
+            seasonCommand.setTabCompleter(executor);
+            // Another plugin with a /season command takes the plain name; ours is then only
+            // reachable as /seasonsplugin:season. Say so instead of failing silently.
+            PluginCommand owner = getServer().getPluginCommand("season");
+            if (owner != null && owner.getPlugin() != this) {
+                getLogger().warning("/season belongs to " + owner.getPlugin().getName()
+                        + "; use /seasonsplugin:season or remove that plugin.");
+            }
         }
 
         getLogger().info("Seasons plugin has been enabled!");

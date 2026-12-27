@@ -116,8 +116,8 @@ visual-effects:
 temperature-update-interval: 2
 
 # Season Settings
-# Configure the duration of each season in minutes.
-season-duration: 180
+# Length of each season in ticks (20 ticks = 1 second).
+season-duration-ticks: 216000  # 3 hours
 
 # Settings for specific seasons and their effects
 season-settings:
@@ -169,9 +169,9 @@ current-season: SPRING
 
 | Command | Permission | What it does |
 |---------|------------|--------------|
-| `/seasons` (alias `/season`) | everyone | Current season, time left and the next season |
-| `/seasons help` | everyone | List the commands |
-| `/seasons set <season>` | `bonenetwork.seasons.admin` (op) | Change the season now |
+| `/season` | everyone | Current season, time left and the next season |
+| `/season help` | everyone | List the commands |
+| `/season set <season>` | `bonenetwork.seasons.admin` (op) | Change the season now |
 
 Text is under `messages` in config.yml.
 

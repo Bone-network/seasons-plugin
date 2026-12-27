@@ -62,8 +62,9 @@ public class ConfigManager {
         }
     }
 
-    public int getSeasonDuration() {
-        return config.getInt("season-duration", 180); // minutes (3 hours)
+    /** Length of one season in ticks (20 ticks = 1 second); default 216000 = 3 hours. */
+    public long getSeasonDurationTicks() {
+        return Math.max(20L, config.getLong("season-duration-ticks", 216_000L));
     }
 
     public String getCurrentSeasonName() {
