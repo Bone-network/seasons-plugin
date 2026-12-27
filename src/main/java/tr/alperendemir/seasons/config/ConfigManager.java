@@ -207,6 +207,23 @@ public class ConfigManager {
         return config.getDouble("temperature-effects.heat.burning.threshold-offset", 10.0);
     }
 
+    /** The first cold tier (frost on the screen, Slowness I) starts at this temperature. */
+    public boolean isChillEnabled() {
+        return config.getBoolean("temperature-effects.cold.chill.enabled", true);
+    }
+
+    public double getChillThreshold() {
+        return config.getDouble("temperature-effects.cold.chill.threshold", 0.0);
+    }
+
+    public boolean isChillSlownessEnabled() {
+        return config.getBoolean("temperature-effects.cold.chill.slowness", true);
+    }
+
+    public boolean isFrostOverlayEnabled() {
+        return config.getBoolean("temperature-effects.cold.chill.frost-overlay", true);
+    }
+
     /** Most freezing damage per update (2.0 = one heart). */
     public double getFreezingDamageMax() {
         return config.getDouble("temperature-effects.cold.freezing-damage.max-damage", 2.0);

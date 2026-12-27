@@ -85,6 +85,7 @@ How it adds up (all numbers under `temperature:` in config.yml): the biome's own
 mapped to °C, plus the season, a smooth day/night curve, sun only in direct sunlight, and rain or
 snow only when it actually falls on you. Indoors and in caves the temperature is pulled toward a
 mild value. Your body temperature moves toward that a little each update instead of jumping.
+Below 0°C you get frost on the screen and Slowness I (`temperature-effects.cold.chill`).
 Slowness and hunger start at `heat-effect-threshold` (40) and `cold-effect-threshold` (-10);
 burning starts 10 degrees past the heat threshold, freezing damage 10 past the cold one (at most
 one heart per update). Seasons only happen in the overworld: the Nether (38°C) and the End (15°C)

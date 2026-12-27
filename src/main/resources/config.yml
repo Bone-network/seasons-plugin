@@ -108,6 +108,14 @@ season-settings:
 # Configure the effects applied to players when they are too cold or too hot.
 temperature-effects:
   cold:
+    # First tier, from threshold down to cold-effect-threshold: frost on the screen (the powder
+    # snow overlay, stronger the colder) and Slowness I. Below cold-effect-threshold the scaled
+    # slowness and hunger below take over; freezing damage starts 10 lower (threshold-offset).
+    chill:
+      enabled: true
+      threshold: 0.0
+      slowness: true
+      frost-overlay: true
     slowness:
       enabled: true
       amplifier-per-degree: 0.2 # How much the slowness amplifier increases per degree below the threshold

@@ -1,5 +1,6 @@
 package tr.alperendemir.seasons.effects;
 
+import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Particle;
 import org.bukkit.entity.Player;
@@ -9,12 +10,51 @@ import org.bukkit.util.Vector;
 import tr.alperendemir.seasons.Seasons;
 import tr.alperendemir.seasons.config.ConfigManager;
 
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+
 public class TemperatureEffects {
 
     private final ConfigManager configManager;
+    /** Frost overlay strength (freeze ticks) per cold player, kept up between temperature updates. */
+    private final Map<UUID, Integer> frost = new HashMap<>();
 
     public TemperatureEffects() {
         this.configManager = Seasons.getInstance().getConfigManager();
+        // Vanilla thaws freeze ticks every tick, so top them up often or the overlay pulses.
+        Bukkit.getScheduler().runTaskTimer(Seasons.getInstance(), this::keepFrost, 4L, 4L);
+    }
+
+    private void keepFrost() {
+        frost.entrySet().removeIf(entry -> {
+            Player player = Bukkit.getPlayer(entry.getKey());
+            if (player == null) return true;
+            if (player.getFreezeTicks() < entry.getValue()) player.setFreezeTicks(entry.getValue());
+            return false;
+        });
+    }
+
+    /**
+     * Below chill.threshold (0°C): frost on the screen, stronger the colder it is (full just before
+     * freezing damage starts; never the vanilla maximum, which would add vanilla freeze damage),
+     * and Slowness I until the cold tier takes over.
+     */
+    private void applyChill(Player player, double temperature, double coldThreshold) {
+        double chill = configManager.getChillThreshold();
+        if (!configManager.isChillEnabled() || temperature > chill) {
+            frost.remove(player.getUniqueId());
+            return;
+        }
+        if (configManager.isFrostOverlayEnabled()) {
+            double damageAt = coldThreshold + configManager.getFreezingDamageThresholdOffset();
+            double fraction = chill > damageAt ? (chill - temperature) / (chill - damageAt) : 1;
+            fraction = Math.max(0.15, Math.min(1, fraction));
+            frost.put(player.getUniqueId(), (int) (fraction * (player.getMaxFreezeTicks() - 1)));
+        }
+        if (configManager.isChillSlownessEnabled() && temperature > coldThreshold) {
+            player.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 60, 0));
+        }
     }
 
     /** @param temperature the body temperature; @param airTemperature the air around the player */
@@ -22,6 +62,7 @@ public class TemperatureEffects {
         double coldThreshold = configManager.getColdEffectThreshold();
         double heatThreshold = configManager.getHeatEffectThreshold();
 
+        applyChill(player, temperature, coldThreshold);
         if (temperature <= coldThreshold) {
             applyColdEffects(player, temperature, coldThreshold);
         } else if (temperature >= heatThreshold) {
