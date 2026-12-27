@@ -31,7 +31,7 @@
 
 ![summer](https://i.imgur.com/QoD9qoQ.png)
 
--   No rain
+-   Rain can fall and cools players down
 -   Berry bushes everywhere
 
 -   Faster crop growth
@@ -79,6 +79,13 @@
 
 -   Water
 -   Weather
+
+How it adds up (all numbers under `temperature:` in config.yml): the biome's own Minecraft climate
+mapped to °C, plus the season, a smooth day/night curve, sun only in direct sunlight, and rain or
+snow only when it actually falls on you. Indoors and in caves the temperature is pulled toward a
+mild value. Your body temperature moves toward that a little each update instead of jumping.
+Slowness and hunger start at `heat-effect-threshold` (40) and `cold-effect-threshold` (-10);
+burning starts 10 degrees past the heat threshold, freezing damage 10 past the cold one.
 
 ![config](https://imgur.com/WuW0y71.png)
 ## config.yml

@@ -1,98 +1,164 @@
 package tr.alperendemir.seasons.temperature;
 
-import org.bukkit.block.Biome;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.World;
+import org.bukkit.block.Block;
+import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Player;
-import tr.alperendemir.seasons.temperature.modifier.*;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.Listener;
+import org.bukkit.event.player.PlayerItemConsumeEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.inventory.ItemStack;
+import tr.alperendemir.seasons.Seasons;
+import tr.alperendemir.seasons.temperature.TemperatureModel.Conditions;
+import tr.alperendemir.seasons.temperature.TemperatureModel.Precipitation;
+import tr.alperendemir.seasons.temperature.TemperatureModel.Settings;
 
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
 
-public class TemperatureCalculator {
+/**
+ * Reads the world around a player into {@link Conditions} and asks {@link TemperatureModel} for the
+ * air temperature. Settings come from config.yml {@code temperature}; missing keys use the
+ * defaults. Also tracks warm food (eating it warms you for a few seconds).
+ */
+public class TemperatureCalculator implements Listener {
+    private static final Set<Material> WARM_FOOD = Set.of(Material.COOKED_BEEF, Material.COOKED_CHICKEN,
+            Material.COOKED_COD, Material.COOKED_MUTTON, Material.COOKED_PORKCHOP, Material.COOKED_RABBIT,
+            Material.COOKED_SALMON, Material.PUMPKIN_PIE, Material.BAKED_POTATO, Material.MUSHROOM_STEW,
+            Material.RABBIT_STEW, Material.BEETROOT_SOUP, Material.SUSPICIOUS_STEW);
+    private static final long WARM_FOOD_MILLIS = 10_000;
 
-    private final List<TemperatureModifier> modifiers;
+    private final Seasons plugin;
+    private final Map<UUID, Long> ateAt = new HashMap<>();
+    private TemperatureModel model;
+    private Map<String, Double> seasonOffsets;
+    private Map<String, Double> armorWarmth;
 
-    public TemperatureCalculator() {
-        modifiers = new ArrayList<>();
-        modifiers.add(new SeasonTemperatureModifier());
-        modifiers.add(new BiomeTemperatureModifier());
-        modifiers.add(new ArmorTemperatureModifier());
-        modifiers.add(new WeatherTemperatureModifier());
-        modifiers.add(new TimeTemperatureModifier());
-        modifiers.add(new WaterTemperatureModifier());
-        modifiers.add(new FoodTemperatureModifier());
-        modifiers.add(new HeightTemperatureModifier());
-        modifiers.add(new SprintingTemperatureModifier());
-        modifiers.add(new BlockLightTemperatureModifier());
+    public TemperatureCalculator(Seasons plugin) {
+        this.plugin = plugin;
+        reload();
     }
 
-    public double calculateTemperature(Player player) {
-        // Calculate base temperature based on biome
-        double baseTemperature = getBaseTemperatureForBiome(player.getWorld().getBiome(player.getLocation()));
-
-        // Apply modifiers in order
-        double finalTemperature = baseTemperature;
-        for (TemperatureModifier modifier : modifiers) {
-            finalTemperature = modifier.modifyTemperature(player, finalTemperature);
+    public void reload() {
+        ConfigurationSection t = plugin.getConfig().getConfigurationSection("temperature");
+        Settings d = Settings.DEFAULT;
+        if (t == null) {
+            model = new TemperatureModel(d);
+            seasonOffsets = Settings.DEFAULT_SEASONS;
+            armorWarmth = Map.of("leather", 2.0, "chainmail", 1.25, "iron", 1.25, "golden", 1.25,
+                    "diamond", 1.25, "netherite", 0.75);
+            return;
         }
-
-        return finalTemperature;
+        model = new TemperatureModel(new Settings(
+                curve(t.getList("biome-curve"), d.biomeCurve()),
+                t.getDouble("day-night-swing", d.dayNightSwing()),
+                t.getDouble("sun", d.sun()),
+                t.getDouble("rain", d.rain()),
+                t.getDouble("snow", d.snow()),
+                t.getDouble("thunder", d.thunder()),
+                t.getDouble("indoor-temperature", d.indoorTemperature()),
+                Math.max(0, Math.min(1, t.getDouble("indoor-blend", d.indoorBlend()))),
+                t.getDouble("water", d.water()),
+                t.getDouble("sprinting", d.sprinting()),
+                t.getDouble("warm-food", d.warmFood()),
+                t.getInt("block-light-from", d.lightFrom()),
+                t.getDouble("per-block-light", d.perLight()),
+                t.getInt("height-from", d.heightFrom()),
+                t.getDouble("per-block-up", d.perBlockUp()),
+                t.getDouble("change-per-update", d.changePerUpdate())));
+        seasonOffsets = numbers(t.getConfigurationSection("season"), Settings.DEFAULT_SEASONS);
+        armorWarmth = numbers(t.getConfigurationSection("armor"), Map.of("leather", 2.0, "chainmail", 1.25,
+                "iron", 1.25, "golden", 1.25, "diamond", 1.25, "netherite", 0.75));
     }
 
-    private double getBaseTemperatureForBiome(Biome biome) {
-        // Use a Map for biome temperatures (you can also load these from config)
-        Map<Biome, Double> biomeTemperatures = new HashMap<>();
-        biomeTemperatures.put(Biome.DESERT, 40.0);
-        biomeTemperatures.put(Biome.BADLANDS, 30.0);
-        biomeTemperatures.put(Biome.SNOWY_PLAINS, -5.0);
-        biomeTemperatures.put(Biome.ICE_SPIKES, -5.0);
-        biomeTemperatures.put(Biome.OCEAN, 15.0);
-        biomeTemperatures.put(Biome.DEEP_OCEAN, 15.0);
-        biomeTemperatures.put(Biome.FOREST, 20.0);
-        biomeTemperatures.put(Biome.PLAINS, 20.0);
-        biomeTemperatures.put(Biome.DEEP_COLD_OCEAN, 5.0);
-        biomeTemperatures.put(Biome.COLD_OCEAN, 7.0);
-        biomeTemperatures.put(Biome.WARM_OCEAN, 25.0);
-        biomeTemperatures.put(Biome.LUKEWARM_OCEAN, 25.0);
-        biomeTemperatures.put(Biome.DEEP_LUKEWARM_OCEAN, 20.0);
-        biomeTemperatures.put(Biome.DEEP_FROZEN_OCEAN, -7.0);
-        biomeTemperatures.put(Biome.FROZEN_OCEAN, -5.0);
-        biomeTemperatures.put(Biome.MUSHROOM_FIELDS, 15.0);
-        biomeTemperatures.put(Biome.JAGGED_PEAKS, 0.0);
-        biomeTemperatures.put(Biome.FROZEN_PEAKS, -10.0);
-        biomeTemperatures.put(Biome.STONY_PEAKS, 5.0);
-        biomeTemperatures.put(Biome.MEADOW, 18.0);
-        biomeTemperatures.put(Biome.CHERRY_GROVE, 18.0);
-        biomeTemperatures.put(Biome.SNOWY_SLOPES, -5.0);
-        biomeTemperatures.put(Biome.WINDSWEPT_HILLS, 10.0);
-        biomeTemperatures.put(Biome.WINDSWEPT_GRAVELLY_HILLS, 10.0);
-        biomeTemperatures.put(Biome.WINDSWEPT_FOREST, 10.0);
-        biomeTemperatures.put(Biome.FLOWER_FOREST, 22.0);
-        biomeTemperatures.put(Biome.TAIGA, 20.0);
-        biomeTemperatures.put(Biome.OLD_GROWTH_PINE_TAIGA, 20.0);
-        biomeTemperatures.put(Biome.SNOWY_TAIGA, 0.0);
-        biomeTemperatures.put(Biome.BIRCH_FOREST, 20.0);
-        biomeTemperatures.put(Biome.OLD_GROWTH_BIRCH_FOREST, 20.0);
-        biomeTemperatures.put(Biome.DARK_FOREST, 10.0);
-        biomeTemperatures.put(Biome.JUNGLE, 25.0);
-        biomeTemperatures.put(Biome.SPARSE_JUNGLE, 22.0);
-        biomeTemperatures.put(Biome.BAMBOO_JUNGLE, 25.0);
-        biomeTemperatures.put(Biome.RIVER, 25.0);
-        biomeTemperatures.put(Biome.FROZEN_RIVER, -5.0);
-        biomeTemperatures.put(Biome.SWAMP, 25.0);
-        biomeTemperatures.put(Biome.MANGROVE_SWAMP, 25.0);
-        biomeTemperatures.put(Biome.BEACH, 20.0);
-        biomeTemperatures.put(Biome.SNOWY_BEACH, 0.0);
-        biomeTemperatures.put(Biome.STONY_SHORE, 10.0);
-        biomeTemperatures.put(Biome.SUNFLOWER_PLAINS, 25.0);
-        biomeTemperatures.put(Biome.SAVANNA, 30.0);
-        biomeTemperatures.put(Biome.SAVANNA_PLATEAU, 28.0);
-        biomeTemperatures.put(Biome.WINDSWEPT_SAVANNA, 24.0);
-        biomeTemperatures.put(Biome.WOODED_BADLANDS, 28.0);
-        biomeTemperatures.put(Biome.ERODED_BADLANDS, 28.0);
-        // ... add more biomes and their temperatures ...
+    public TemperatureModel model() {
+        return model;
+    }
 
-        return biomeTemperatures.getOrDefault(biome, 20.0); // Default temperature 25.0
+    /** The air temperature around the player, in °C. */
+    public double air(Player player) {
+        Location loc = player.getLocation();
+        World world = loc.getWorld();
+        int x = loc.getBlockX(), y = loc.getBlockY(), z = loc.getBlockZ();
+        Block block = loc.getBlock();
+        double climate = world.getTemperature(x, y, z);
+        String season = plugin.getSeasonManager().getCurrentSeason().name().toLowerCase(Locale.ROOT);
+
+        Long ate = ateAt.get(player.getUniqueId());
+        return model.air(new Conditions(
+                climate,
+                seasonOffsets.getOrDefault(season, 0.0),
+                world.getTime(),
+                block.getLightFromSky(),
+                precipitation(world, x, y, z, climate),
+                world.isThundering(),
+                player.isInWater(),
+                armor(player),
+                player.isSprinting(),
+                ate != null && System.currentTimeMillis() - ate < WARM_FOOD_MILLIS,
+                block.getLightFromBlocks(),
+                y));
+    }
+
+    /**
+     * Rain or snow only if it is storming, nothing is overhead and the biome gets any (deserts,
+     * savannas and badlands have no humidity and never do). Cold biomes get snow.
+     */
+    private static Precipitation precipitation(World world, int x, int y, int z, double climate) {
+        if (!world.hasStorm()) return Precipitation.NONE;
+        if (world.getHighestBlockYAt(x, z) > y) return Precipitation.NONE;
+        if (world.getHumidity(x, y, z) <= 0) return Precipitation.NONE;
+        return climate < 0.15 ? Precipitation.SNOW : Precipitation.RAIN;
+    }
+
+    private double armor(Player player) {
+        double warmth = 0;
+        for (ItemStack piece : player.getInventory().getArmorContents()) {
+            if (piece == null) continue;
+            String name = piece.getType().name().toLowerCase(Locale.ROOT);
+            int cut = name.indexOf('_');
+            if (cut > 0) warmth += armorWarmth.getOrDefault(name.substring(0, cut), 0.0);
+        }
+        return warmth;
+    }
+
+    private static List<double[]> curve(List<?> raw, List<double[]> fallback) {
+        if (raw == null) return fallback;
+        List<double[]> points = new ArrayList<>();
+        for (Object entry : raw) {
+            if (entry instanceof List<?> pair && pair.size() == 2
+                    && pair.get(0) instanceof Number a && pair.get(1) instanceof Number b) {
+                points.add(new double[]{a.doubleValue(), b.doubleValue()});
+            }
+        }
+        points.sort((p, q) -> Double.compare(p[0], q[0]));
+        return points.isEmpty() ? fallback : List.copyOf(points);
+    }
+
+    private static Map<String, Double> numbers(ConfigurationSection section, Map<String, Double> fallback) {
+        if (section == null) return fallback;
+        Map<String, Double> values = new HashMap<>(fallback);
+        for (String key : section.getKeys(false)) values.put(key.toLowerCase(Locale.ROOT), section.getDouble(key));
+        return Map.copyOf(values);
+    }
+
+    @EventHandler
+    public void onEat(PlayerItemConsumeEvent event) {
+        if (WARM_FOOD.contains(event.getItem().getType())) {
+            ateAt.put(event.getPlayer().getUniqueId(), System.currentTimeMillis());
+        }
+    }
+
+    @EventHandler
+    public void onQuit(PlayerQuitEvent event) {
+        ateAt.remove(event.getPlayer().getUniqueId());
     }
 }

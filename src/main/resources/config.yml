@@ -19,7 +19,7 @@ temperature-in-fahrenheit: false
 # Temperature Effect Thresholds
 # Players will start experiencing negative effects when their temperature goes below the cold threshold or above the heat threshold.
 cold-effect-threshold: -10.0
-heat-effect-threshold: 50.0
+heat-effect-threshold: 40.0
 
 # Visual Effects
 # Enable or disable visual effects like sweating or visible breath.
@@ -29,6 +29,56 @@ visual-effects:
 # Temperature Update Interval
 # How often (in seconds) the plugin should recalculate player temperatures.
 temperature-update-interval: 2
+
+# How the temperature is worked out (°C). The air temperature around a player is:
+#   biome (from Minecraft's own biome climate, see biome-curve) + season + time of day
+#   + sun (in direct sun, day, no rain) + rain/snow/thunder (only if it falls on you),
+#   then pulled toward indoor-temperature when out of the open sky (indoors, caves),
+#   then water, armor, sprinting, warm food, nearby light and height.
+# The body temperature moves toward the air temperature by change-per-update each update.
+temperature:
+  # [Minecraft biome climate, °C] points; in between is a straight line. Climate examples:
+  # frozen peaks -0.7, snowy plains 0.0, taiga 0.25, forest 0.7, plains 0.8, jungle 0.95, desert 2.0.
+  biome-curve:
+    - [-0.7, -15]
+    - [0.0, -5]
+    - [0.25, 5]
+    - [0.8, 18]
+    - [2.0, 35]
+  season:
+    spring: 0
+    summer: 8
+    autumn: -3
+    winter: -12
+  # +this at noon, -this at midnight, smooth in between.
+  day-night-swing: 4
+  sun: 2
+  rain: -6
+  snow: -4
+  # Extra on top of rain or snow during a thunderstorm.
+  thunder: -2
+  # Out of the open sky the temperature moves this far (0-1) toward indoor-temperature.
+  indoor-temperature: 16
+  indoor-blend: 0.6
+  water: -8
+  sprinting: 2
+  # For 10 seconds after eating cooked meat, stew, soup, baked potato or pumpkin pie.
+  warm-food: 2
+  # Torches, fire and lava: per light level above block-light-from.
+  block-light-from: 10
+  per-block-light: 0.5
+  # Colder per block above height-from.
+  height-from: 100
+  per-block-up: 0.1
+  # °C per armor piece by material.
+  armor:
+    leather: 2
+    chainmail: 1.25
+    iron: 1.25
+    golden: 1.25
+    diamond: 1.25
+    netherite: 0.75
+  change-per-update: 1.0
 
 # Season Settings
 # Length of each season in ticks (20 ticks = 1 second). 216000 = 3 hours.
@@ -70,6 +120,7 @@ temperature-effects:
       max-amplifier: 5
     burning:
       enabled: true
+      threshold-offset: 10 # How many degrees above the heat threshold burning starts
       ticks-per-degree: 4 # How many ticks of fire to apply per degree above the threshold (20 ticks = 1 second)
       max-ticks: 100
 
@@ -80,10 +131,10 @@ messages:
   temperature: "&7Your temperature: &f{temperature}"
   # What each season does, shown by /season. Keep these in step with the effects above.
   effects:
-    spring: "&7Mild (+5°C). Flowers bloom, ice melts, more sheep, cows, pigs, rabbits and chickens."
-    summer: "&7Hot (+15°C). No rain, crops in the open grow faster, zombies spawn as husks, berry bushes appear."
-    autumn: "&7Cool (-5°C). Mushroom patches appear, some mobs wear pumpkins, more mooshrooms, frogs and foxes."
-    winter: "&7Cold (-15°C). Crops in the open stop growing, skeletons spawn as strays, aurora some nights."
+    spring: "&7Mild. Flowers bloom, ice melts, more sheep, cows, pigs, rabbits and chickens."
+    summer: "&7Hot (+8°C). Crops in the open grow faster, zombies spawn as husks, berry bushes appear. Rain cools you down."
+    autumn: "&7Cool (-3°C). Mushroom patches appear, some mobs wear pumpkins, more mooshrooms, frogs and foxes."
+    winter: "&7Cold (-12°C). Crops in the open stop growing, skeletons spawn as strays, aurora some nights."
   set: "&aSeason changed to &f{season}&a. Next: &f{next} &ain &f{time}"
   set-usage: "&cUsage: /season set <spring|summer|autumn|winter>"
   invalid-season: "&c'{input}' is not a season. Use spring, summer, autumn or winter."

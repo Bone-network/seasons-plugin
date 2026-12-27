@@ -13,7 +13,6 @@ import org.bukkit.event.entity.CreatureSpawnEvent;
 import org.bukkit.event.entity.EntitySpawnEvent;
 import org.bukkit.event.entity.SpawnerSpawnEvent;
 import org.bukkit.event.entity.TrialSpawnerSpawnEvent;
-import org.bukkit.event.weather.WeatherChangeEvent;
 import org.bukkit.event.world.ChunkLoadEvent;
 import org.bukkit.metadata.FixedMetadataValue;
 import tr.alperendemir.seasons.Seasons;
@@ -135,15 +134,7 @@ public class SummerEffects implements Listener {
         }
     }
 
-    @EventHandler(priority = EventPriority.LOW)
-    public void onWeatherChange(WeatherChangeEvent event) {
-        if (plugin.getSeasonManager().getCurrentSeason() == SeasonManager.Season.SUMMER && event.toWeatherState()) {
-            if (plugin.getConfigManager().isWorldDisabled(event.getWorld())) {
-                return;
-            }
-            event.setCancelled(true);
-        }
-    }
+    // Summer used to cancel all rain. It may rain now; the rain cools players (see TemperatureModel).
 
     @EventHandler(priority = EventPriority.LOW)
     public void onChunkLoad(ChunkLoadEvent event) {

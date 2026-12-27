@@ -8,19 +8,17 @@ import org.bukkit.potion.PotionEffectType;
 import org.bukkit.util.Vector;
 import tr.alperendemir.seasons.Seasons;
 import tr.alperendemir.seasons.config.ConfigManager;
-import tr.alperendemir.seasons.temperature.TemperatureCalculator;
 
 public class TemperatureEffects {
 
-    private final TemperatureCalculator temperatureCalculator;
     private final ConfigManager configManager;
 
     public TemperatureEffects() {
-        temperatureCalculator = new TemperatureCalculator();
         this.configManager = Seasons.getInstance().getConfigManager();
     }
 
-    public void applyEffects(Player player, double temperature) {
+    /** @param temperature the body temperature; @param airTemperature the air around the player */
+    public void applyEffects(Player player, double temperature, double airTemperature) {
         double coldThreshold = configManager.getColdEffectThreshold();
         double heatThreshold = configManager.getHeatEffectThreshold();
 
@@ -31,7 +29,7 @@ public class TemperatureEffects {
         }
 
         if (configManager.areVisualEffectsEnabled()) {
-            applyVisualEffects(player, temperature);
+            applyVisualEffects(player, temperature, airTemperature);
         }
     }
 
@@ -72,8 +70,10 @@ public class TemperatureEffects {
         }
 
         // Burning effect
-        if (configManager.isHeatBurningEnabled()) {
-            int ticks = calculateEffectDuration(temperature, heatThreshold, configManager.getHeatBurningTicksPerDegree(), configManager.getHeatBurningMaxTicks());
+        // Burning, only well past the heat threshold (heat-threshold + threshold-offset)
+        double burnThreshold = heatThreshold + configManager.getHeatBurningThresholdOffset();
+        if (configManager.isHeatBurningEnabled() && temperature >= burnThreshold) {
+            int ticks = calculateEffectDuration(temperature, burnThreshold, configManager.getHeatBurningTicksPerDegree(), configManager.getHeatBurningMaxTicks());
             player.setFireTicks(ticks);
         }
     }
@@ -88,8 +88,7 @@ public class TemperatureEffects {
         return Math.min(ticks, maxTicks);
     }
 
-    private void applyVisualEffects(Player player, double temperature) {
-        double airTemperature = temperatureCalculator.calculateTemperature(player);
+    private void applyVisualEffects(Player player, double temperature, double airTemperature) {
 
         if (temperature >= 40) {
             // TODO: Implement sweating visual effect (e.g., particle effects)

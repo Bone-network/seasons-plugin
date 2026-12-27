@@ -23,7 +23,7 @@ public class PlayerManager implements Listener {
 
     public PlayerManager() {
         players = new HashMap<>();
-        temperatureCalculator = new TemperatureCalculator();
+        temperatureCalculator = new TemperatureCalculator(Seasons.getInstance());
         temperatureEffects = new TemperatureEffects();
 
         // Schedule temperature updates
@@ -33,6 +33,7 @@ public class PlayerManager implements Listener {
 
     public void registerEvents() {
         Bukkit.getPluginManager().registerEvents(this, Seasons.getInstance());
+        Bukkit.getPluginManager().registerEvents(temperatureCalculator, Seasons.getInstance());
     }
 
     @EventHandler
@@ -53,9 +54,11 @@ public class PlayerManager implements Listener {
             if (Seasons.getInstance().getConfigManager().isWorldDisabled(player.getWorld())) {
                 continue; // The plugin is disabled in this player's current world
             }
-            double newTemperature = temperatureCalculator.calculateTemperature(player);
-            playerTemperature.setTemperature(newTemperature);
-            temperatureEffects.applyEffects(player, newTemperature);
+            // The body moves toward the air temperature a little each update instead of jumping.
+            double air = temperatureCalculator.air(player);
+            double body = temperatureCalculator.model().approach(playerTemperature.getTemperature(), air);
+            playerTemperature.setTemperature(body);
+            temperatureEffects.applyEffects(player, body, air);
             playerTemperature.updateActionBar();
         }
     }

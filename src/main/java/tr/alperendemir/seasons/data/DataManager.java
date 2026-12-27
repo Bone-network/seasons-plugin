@@ -50,11 +50,12 @@ public class DataManager {
         File playerFile = new File(playerDataFolder, playerId + ".yml");
         if (!playerFile.exists()) {
             // Create a new PlayerTemperature with default values
-            return new PlayerTemperature(Seasons.getInstance().getServer().getPlayer(playerId), 25.0); // 25.0 is a default temperature
+            // NaN: no body temperature yet, so the first update starts at the air temperature.
+            return new PlayerTemperature(Seasons.getInstance().getServer().getPlayer(playerId), Double.NaN);
         }
 
         YamlConfiguration playerData = YamlConfiguration.loadConfiguration(playerFile);
-        double temperature = playerData.getDouble("temperature", 25.0);
+        double temperature = playerData.getDouble("temperature", Double.NaN);
 
         return new PlayerTemperature(Seasons.getInstance().getServer().getPlayer(playerId), temperature);
     }

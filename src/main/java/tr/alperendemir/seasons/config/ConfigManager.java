@@ -86,7 +86,7 @@ public class ConfigManager {
     }
 
     public double getHeatEffectThreshold() {
-        return config.getDouble("heat-effect-threshold", 50.0);
+        return config.getDouble("heat-effect-threshold", 40.0);
     }
 
     public boolean areVisualEffectsEnabled() {
@@ -185,6 +185,11 @@ public class ConfigManager {
 
     public int getHeatBurningTicksPerDegree() {
         return config.getInt("temperature-effects.heat.burning.ticks-per-degree", 4);
+    }
+
+    /** Degrees above heat-effect-threshold where burning starts. */
+    public double getHeatBurningThresholdOffset() {
+        return config.getDouble("temperature-effects.heat.burning.threshold-offset", 10.0);
     }
 
     public int getHeatBurningMaxTicks() {
