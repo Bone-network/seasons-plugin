@@ -73,6 +73,9 @@ public class Seasons extends JavaPlugin {
             HandlerList.unregisterAll(playerManager);
         }
 
+        if (seasonManager != null) {
+            seasonManager.save();
+        }
         getLogger().info("Seasons plugin has been disabled!");
     }
 

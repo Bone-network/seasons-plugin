@@ -67,6 +67,17 @@ public class SeasonManager {
             seasonStartRealTime = System.currentTimeMillis();
             saveCurrentSeasonData();
         }
+        plugin.getLogger().info("Loaded " + currentSeason + " from " + seasonsFile() + " ("
+                + getTimeLeft().toMinutes() + " minutes left).");
+    }
+
+    private String seasonsFile() {
+        return new java.io.File(plugin.getDataFolder(), "seasons.yml").getAbsolutePath();
+    }
+
+    /** Called on shutdown so the season is on disk even if something went wrong earlier. */
+    public void save() {
+        saveCurrentSeasonData();
     }
 
     /** The season in seasons.yml; SPRING (with a warning) if it is missing or misspelled. */
@@ -217,6 +228,7 @@ public class SeasonManager {
         plugin.getConfigManager().getSeasonsConfig().set("current-season", currentSeason.name());
         plugin.getConfigManager().getSeasonsConfig().set("season-started-at", seasonStartRealTime);
         plugin.getConfigManager().saveSeasonsConfig();
+        plugin.getLogger().info("Saved " + currentSeason + " to " + seasonsFile() + ".");
     }
 
     public enum Season {
